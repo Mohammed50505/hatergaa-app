@@ -1,0 +1,26 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // بيانات المستخدمين: كل مستخدم يقرأ ويعدّل بياناته هو بس
+    match /users/{uid} {
+      allow read, create, update: if request.auth != null && request.auth.uid == uid;
+      allow delete: if false;
+    }
+
+    // البلاغات
+    match /reports/{reportId} {
+      // أي مستخدم مسجّل يقدر يشوف البلاغات
+      allow read: if request.auth != null;
+
+      // النشر: لازم البلاغ يتسجّل باسم المستخدم نفسه
+      allow create: if request.auth != null
+                    && request.resource.data.ownerId == request.auth.uid;
+
+      // التعديل (زي قفل البلاغ) والحذف: لصاحب البلاغ بس
+      allow update, delete: if request.auth != null
+                            && resource.data.ownerId == request.auth.uid;
+    }
+  }
+}
